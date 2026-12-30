@@ -1,0 +1,57 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tarlado ayar paneli</title>
+<style>
+:root{color-scheme:light;--bg:#eef3f8;--fg:#10233a;--card:#fff;--line:#c5d3e2;--acc:#0b6fd6;--bad:#c4174a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1826;--fg:#e5eef8;--card:#15253a;--line:#2d4361;--acc:#35c4ff;--bad:#ff6b93}}
+body{margin:0;background:var(--bg) linear-gradient(var(--line) 1px,transparent 1px) 0 0/40px 40px;color:var(--fg);font:16px/1.45 Ubuntu,"Segoe UI",sans-serif}
+main{max-width:640px;margin:auto;padding:20px}
+h1{font-size:32px;margin:0 0 4px}h2{font-size:18px;margin:0 0 10px}
+section{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0}
+input,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+input[type=number]{width:110px}input[type=url]{width:60%}input[type=range]{flex:1}
+button{cursor:pointer}.ana{background:var(--acc);color:var(--card);font-weight:700}
+.tus{width:90px;text-align:center}.cakisma{border-color:var(--bad);color:var(--bad)}
+#hucre{width:72px;height:72px;border-radius:50%;background:var(--acc);border:5px solid var(--fg);flex:none}
+#mesaj{min-height:1.4em}
+</style></head><body><main>
+<h1>Tarlado ayar paneli</h1>
+<p>Oyundan dışa aktardığınız <b>tarlado-ayarlar.json</b> dosyasını açın, değiştirin, indirin ve oyuna geri yükleyin.</p>
+<label>Mevcut ayar dosyanız <input type="file" id="dosya" accept=".json"></label>
+<div id="form"></div>
+<button class="ana" id="indir">Ayar dosyasını indir</button>
+<p id="mesaj" role="status"></p>
+</main><script>
+const EYLEM=[['cikgir','Odadan çık-gir','"'],['dogma','Oto doğma','3'],['panel','Ayar paneli','4'],['gorunmez','Görünmez mod','5'],['benim','Benim hücrem saydamlığı','f'],['turnuva','Turnuva modu','l'],['izlenen','İzlenen oyuncu skoru','g'],['odatablo','Oda süre ve skor tablosu','j'],['makro','Yem makrosu','r'],['zmakro','Z makrosu','z'],['xmakro','X makrosu','x'],['otohareket','Otomatik hareket','t'],['gold','Otomatik gold','ş']];
+let a={tarlado_alt:'135000',tarlado_ust:'175000',tarlado_saydamlik:'40',tarlado_turnuva:'0',tarlado_benim_kapali:'0',tarlado_izlenen:'0',tarlado_parlama:'1',tarlado_parlama_rengi:'#35e0ff'};
+let tuslar={},onayar=[];
+const $=id=>document.getElementById(id);
+const oku=(s,v)=>{try{return JSON.parse(s)||v}catch(e){return v}};
+const alan=(ad,yazi,tip,ek='')=>`<label>${yazi}<input type="${tip}" data-k="${ad}" ${ek}></label>`;
+const bolum=(b,ic)=>`<section><h2>${b}</h2>${ic}</section>`;
+function ciz(){
+ tuslar=oku(a.tarlado_tuslar,{});EYLEM.forEach(e=>{if(typeof tuslar[e[0]]!=='string')tuslar[e[0]]=e[2]});
+ onayar=oku(a.tarlado_onayar,[]);for(let i=0;i<3;i++)if(!Array.isArray(onayar[i]))onayar[i]=[135000,175000];
+ $('form').innerHTML=
+ bolum('Saydamlık','<label><div id="hucre"></div><input type="range" min="0" max="100" data-k="tarlado_saydamlik" aria-label="Saydamlık"><output id="yuzde"></output></label>'+alan('tarlado_benim_kapali','Kendi hücrem saydam olmasın','checkbox'))+
+ bolum('Turnuva modu',alan('tarlado_turnuva','Açık başlasın','checkbox')+alan('tarlado_alt','Alt skor','number','min="0"')+alan('tarlado_ust','Üst skor','number','min="0"')+onayar.slice(0,3).map((o,i)=>`<label>Ön ayar ${i+1}<span><input type="number" min="0" data-o="${i},0" value="${+o[0]}" aria-label="alt"> <input type="number" min="0" data-o="${i},1" value="${+o[1]}" aria-label="üst"></span></label>`).join(''))+
+ bolum('Diğer',alan('tarlado_izlenen','İzlenen oyuncu skoru açık','checkbox')+alan('tarlado_parlama','Parlama açık','checkbox')+alan('tarlado_parlama_rengi','Parlama rengi','color')+alan('tarlado_gold_hedef','Gold hedefi','number','min="0"')+alan('tarlado_oda_esik','Oda tablosu eşiği (dk)','number','min="0"'))+
+ bolum('Görseller',alan('tarlado_panel_resmi','Panel resmi','url')+alan('tarlado_kontrol_resmi','Kontrol resmi','url')+alan('tarlado_zemin_resmi','Zemin resmi','url'))+
+ bolum('Tuşlar','<p>Kutuya tıklayıp yeni tuşa basın. Silmek için Backspace.</p>'+EYLEM.map(e=>`<label>${e[1]}<input class="tus" readonly data-t="${e[0]}"></label>`).join(''));
+ document.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k;
+  if(i.type==='checkbox'){i.checked=a[k]==='1';i.onchange=()=>a[k]=i.checked?'1':'0'}
+  else{if(k in a)i.value=a[k];i.oninput=()=>{a[k]=i.value;onizle()}}});
+ document.querySelectorAll('[data-o]').forEach(i=>i.oninput=()=>{const[x,y]=i.dataset.o.split(',');onayar[x][y]=+i.value;a.tarlado_onayar=JSON.stringify(onayar)});
+ document.querySelectorAll('[data-t]').forEach(i=>i.onkeydown=e=>{
+  if(e.key==='Tab'||e.key==='Escape')return;e.preventDefault();
+  if(e.key!=='Backspace'&&e.key.length!==1)return;
+  tuslar[i.dataset.t]=e.key==='Backspace'?'':e.key.toLocaleLowerCase('tr-TR');a.tarlado_tuslar=JSON.stringify(tuslar);tusYaz()});
+ tusYaz();onizle();
+}
+function tusYaz(){document.querySelectorAll('[data-t]').forEach(i=>{const t=tuslar[i.dataset.t];i.value=t===' '?'Boşluk':t.toLocaleUpperCase('tr-TR');
+ i.classList.toggle('cakisma',!!t&&Object.values(tuslar).filter(v=>v===t).length>1)})}
+function onizle(){$('hucre').style.opacity=Math.max(.05,1-a.tarlado_saydamlik/100);$('yuzde').textContent='%'+a.tarlado_saydamlik}
+$('dosya').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const y=JSON.parse(await f.text()).ayarlar;
+ if(!y||typeof y!=='object')throw 0;a={...a,...y};ciz();$('mesaj').textContent='Ayarlarınız yüklendi.'}catch(x){$('mesaj').textContent='Bu dosya okunamadı. Oyundan dışa aktardığınız .json dosyasını seçin.'}};
+$('indir').onclick=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify({surum:1,ayarlar:a},null,2)],{type:'application/json'}));l.download='tarlado-ayarlar.json';l.click();$('mesaj').textContent='İndirildi. Oyunda içe aktarma düğmesiyle yükleyin.'};
+ciz();
+</script></body></html>
